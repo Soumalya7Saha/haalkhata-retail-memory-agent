@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4 · Record Payment Sheet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      font-family: 'SF Pro Rounded', 'Nunito', 'Noto Sans Bengali', -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100%;
+    }
+    .mesh-bg {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.30) 0%, transparent 42%),
+        radial-gradient(circle at 90% 18%, rgba(234, 88, 12, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 82% 88%, rgba(20, 184, 166, 0.30) 0%, transparent 48%),
+        linear-gradient(155deg, #031e19 0%, #07322f 48%, #042427 100%);
+    }
+    .glass {
+      background: rgba(8, 34, 31, 0.62);
+      backdrop-filter: blur(36px) saturate(180%);
+      -webkit-backdrop-filter: blur(36px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .glass-card { border-radius: 30px; }
+    .glass-box { border-radius: 24px; }
+    .glass-sheet { border-radius: 34px 34px 0 0; }
+    .glass-green {
+      background: linear-gradient(180deg, rgba(22, 163, 74, 0.78), rgba(20, 83, 45, 0.85));
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(134, 239, 172, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 20px rgba(21, 128, 61, 0.35);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="mesh-bg text-white min-h-screen flex flex-col justify-between">
+  <div class="max-w-[390px] w-full mx-auto px-4 pt-5 opacity-45 blur-xs pointer-events-none space-y-4">
+    <div class="flex items-center gap-3">
+      <div class="glass w-12 h-12 rounded-full flex items-center justify-center font-extrabold">RS</div>
+      <div>
+        <h1 class="text-2xl font-extrabold">Rina Sen</h1>
+        <p class="text-xs text-slate-100">Customer ledger</p>
+      </div>
+    </div>
+    <div class="glass glass-card p-5">
+      <p class="text-xs font-bold uppercase text-slate-100">Due now</p>
+      <p class="text-4xl font-extrabold mt-1">₹450</p>
+    </div>
+  </div>
+
+  <section class="max-w-[390px] w-full mx-auto glass glass-sheet p-6 pb-8 space-y-5 mt-auto">
+    <div class="w-11 h-1.5 rounded-full bg-white/40 mx-auto"></div>
+
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-xl font-extrabold text-white">Record payment</h2>
+        <p class="text-xs text-slate-100">Rina Sen · Current due ₹450</p>
+      </div>
+      <a href="../customer-ledger/CustomerLedger.html" class="glass rounded-full px-3 py-1 text-xs font-bold text-white">Cancel</a>
+    </div>
+
+    <div class="glass glass-box p-4 text-center space-y-1">
+      <label for="pay-amount" class="block text-xs font-bold uppercase tracking-wider text-slate-100">Amount received (₹)</label>
+      <input id="pay-amount" type="number" value="450" oninput="updateRemaining()" class="w-full bg-transparent text-center text-4xl font-extrabold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-xl" />
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button onclick="setPay(450)" class="glass flex-1 py-2 rounded-full text-sm font-bold text-white active:scale-95 transition">
+        Full due (₹450)
+      </button>
+      <button onclick="setPay(225)" class="glass flex-1 py-2 rounded-full text-sm font-bold text-white active:scale-95 transition">
+        Half (₹225)
+      </button>
+    </div>
+
+    <input type="text" placeholder="Optional note (e.g. GPay)" class="w-full glass rounded-full px-4 py-3 text-sm text-white placeholder-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" />
+
+    <div id="updated-due-banner" class="glass glass-box px-4 py-3 flex items-center justify-between">
+      <span class="text-xs font-bold text-slate-100">Updated due after saving</span>
+      <span id="updated-due-val" class="text-lg font-extrabold text-emerald-200">₹0</span>
+    </div>
+
+    <button onclick="savePayment(this)" class="glass-green w-full py-3.5 rounded-full text-base font-bold active:scale-[0.98] transition">
+      Save payment
+    </button>
+
+    <footer class="text-center pt-1">
+      <p class="text-xs font-medium text-slate-100">Test data only</p>
+    </footer>
+  </section>
+
+  <script>
+    function setPay(amt) {
+      document.getElementById('pay-amount').value = amt;
+      updateRemaining();
+    }
+    function updateRemaining() {
+      const val = parseInt(document.getElementById('pay-amount').value || '0', 10);
+      const rem = Math.max(0, 450 - val);
+      document.getElementById('updated-due-val').textContent = '₹' + rem;
+    }
+    function savePayment(btn) {
+      btn.textContent = '✓ Payment saved · Due ₹' + Math.max(0, 450 - parseInt(document.getElementById('pay-amount').value || '0', 10));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Khata — Ma Tara Stores · PS-02</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF7F2;
+      color: #1C1917;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .khata-card {
+      background: #FFFFFF;
+      border: 1px solid #E7E0D6;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-20 bg-[#FAF7F2]/95 backdrop-blur border-b border-[#E7E0D6]">
+    <div class="max-w-[1440px] mx-auto px-5 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-[#C2410C] text-white flex items-center justify-center font-bold text-base shadow-sm">
+          খাতা
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-[#1C1917]">Ma Tara Stores</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[#F3ECE2] text-[#78716C] font-medium">Shyambazar, Kolkata</span>
+          </div>
+          <p class="text-xs text-[#78716C]">Digital Khata · WhatsApp Order &amp; Credit Memory (PS-02)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span id="geniffy-status" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
+          Checking Geniffy...
+        </span>
+        <button onclick="resetDemo()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-[#E7E0D6] bg-white hover:bg-[#F5F0E8] text-[#44403C] transition">
+          Reset Demo Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="max-w-[1440px] mx-auto px-5 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Left: Customers (Isolated Spaces) -->
+    <aside class="lg:col-span-3 space-y-4">
+      <div class="khata-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#78716C]">Para Customers</h2>
+          <span class="text-[11px] text-[#78716C]">1 Space / Customer</span>
+        </div>
+        <div id="customer-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 4-Step Demo Guide -->
+      <div class="khata-card p-4 bg-[#FFFBF5]">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#C2410C] mb-2">4-Step Demo Flow</h3>
+        <ol class="text-xs text-[#57534E] space-y-1.5 list-decimal list-inside leading-relaxed">
+          <li><strong>Save:</strong> Select <em>Ananya</em> (₹900 order, ₹450 paid, ₹450 due).</li>
+          <li><strong>Return:</strong> Switch customer or reload page.</li>
+          <li><strong>Retrieve:</strong> Send <span class="mono bg-[#F3ECE2] px-1 rounded">same as last time</span>.</li>
+          <li><strong>Continue:</strong> Order auto-fills &amp; flags <strong>₹450 due</strong>.</li>
+        </ol>
+      </div>
+    </aside>
+
+    <!-- Center: WhatsApp Order Drafter & Memory -->
+    <section class="lg:col-span-5 space-y-4">
+      <!-- Customer Banner -->
+      <div class="khata-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="active-cust-name" class="text-lg font-bold text-[#1C1917]">Ananya Chatterjee</h2>
+            <span id="active-cust-due-badge" class="mono text-xs font-semibold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">₹450 due</span>
+          </div>
+          <p id="active-cust-meta" class="text-xs text-[#78716C] mt-0.5">14B Raja Nabakrishna St · Space: user_ma_tara_shyambazar__ananya</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openMemoryModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E7E0D6] bg-[#FAF7F2] hover:bg-[#F3ECE2] text-[#1C1917] transition">
+            What do you remember?
+          </button>
+          <button onclick="forgetCustomer()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition">
+            Forget me
+          </button>
+        </div>
+      </div>
+
+      <!-- WhatsApp Message Input -->
+      <div class="khata-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold uppercase tracking-wider text-[#78716C]">Incoming WhatsApp Message</label>
+          <span class="text-[11px] text-[#78716C]">Calls <span class="mono">briefing()</span> before drafting</span>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="setQuickMsg('same as last time')" class="text-xs px-2.5 py-1 rounded-full bg-[#F3ECE2] hover:bg-[#E7E0D6] text-[#44403C] font-medium transition">
+            "same as last time"
+          </button>
+          <button onclick="setQuickMsg('same as last week, plus 2 kg atta')" class="text-xs px-2.5 py-1 rounded-full bg-[#F3ECE2] hover:bg-[#E7E0D6] text-[#44403C] font-medium transition">
+            "same as last week, plus 2 kg atta"
+          </button>
+          <button onclick="setQuickMsg('2 kg sugar, 1 kg masoor dal')" class="text-xs px-2.5 py-1 rounded-full bg-[#F3ECE2] hover:bg-[#E7E0D6] text-[#44403C] font-medium transition">
+            "2 kg sugar, 1 kg masoor dal"
+          </button>
+        </div>
+
+        <textarea id="wa-message" rows="2" class="w-full rounded-lg border border-[#E7E0D6] bg-[#FAF7F2] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C2410C]/30 focus:border-[#C2410C]" placeholder="Paste customer's WhatsApp message...">same as last time</textarea>
+
+        <div class="flex justify-end">
+          <button onclick="draftOrder()" class="px-4 py-2 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-semibold shadow-sm transition">
+            Draft Order from Memory
+          </button>
+        </div>
+      </div>
+
+      <!-- Drafted Order Result -->
+      <div id="draft-panel" class="khata-card p-4 space-y-4">
+        <div class="flex items-center justify-between border-b border-[#F3ECE2] pb-2.5">
+          <h3 class="text-sm font-bold text-[#1C1917]">Drafted Order &amp; Khata Check</h3>
+          <span id="draft-memory-tag" class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#ECFDF5] text-[#15803D]">Ready</span>
+        </div>
+
+        <!-- Due Alert Banner -->
+        <div id="due-alert" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+          <div class="font-bold flex items-center justify-between">
+            <span>Previous Unpaid Due Flagged</span>
+            <span id="due-alert-amount" class="mono text-sm">₹450</span>
+          </div>
+          <p class="mt-1 text-amber-800">Recalled from customer's khata history before drafting this order.</p>
+        </div>
+
+        <!-- Briefing Preview -->
+        <div class="rounded-lg bg-[#FAF7F2] border border-[#E7E0D6] p-2.5">
+          <div class="text-[11px] font-semibold text-[#78716C] mb-1">&lt;memory&gt; Briefing Context</div>
+          <p id="briefing-text" class="text-xs text-[#44403C] leading-relaxed">Click "Draft Order from Memory" to recall customer history.</p>
+        </div>
+
+        <!-- Items Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="text-left text-[#78716C] border-b border-[#E7E0D6]">
+                <th class="py-1.5 font-semibold">Item</th>
+                <th class="py-1.5 font-semibold">Qty</th>
+                <th class="py-1.5 font-semibold text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="draft-items-body" class="divide-y divide-[#F3ECE2]">
+              <tr><td colspan="3" class="py-4 text-center text-[#78716C]">No items drafted yet.</td></tr>
+            </tbody>
+            <tfoot class="border-t border-[#E7E0D6] font-semibold">
+              <tr>
+                <td colspan="2" class="py-2 text-[#44403C]">New Order Total</td>
+                <td id="draft-order-total" class="py-2 text-right mono">₹0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Confirm & Save Form -->
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[#F3ECE2]">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#78716C] mb-1">Paid Now (₹)</label>
+            <input id="paid-now-input" type="number" min="0" value="0" class="w-full mono text-sm rounded-lg border border-[#E7E0D6] px-2.5 py-1.5 bg-[#FAF7F2]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#78716C] mb-1">Promise Date (if due)</label>
+            <input id="promise-date-input" type="date" class="w-full text-xs rounded-lg border border-[#E7E0D6] px-2.5 py-2 bg-[#FAF7F2]" />
+          </div>
+        </div>
+
+        <button onclick="confirmOrder()" class="w-full py-2 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-sm font-semibold transition">
+          Confirm Order &amp; Save to Geniffy
+        </button>
+
+        <!-- Reminder Draft (EN / বাংলা) -->
+        <div id="reminder-box" class="hidden rounded-lg border border-[#E7E0D6] bg-[#FFFBF5] p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#1C1917]">WhatsApp Reminder Draft</span>
+            <div class="flex gap-1">
+              <button onclick="setReminderLang('en')" id="btn-lang-en" class="text-[11px] px-2 py-0.5 rounded bg-[#C2410C] text-white font-medium">EN</button>
+              <button onclick="setReminderLang('bn')" id="btn-lang-bn" class="text-[11px] px-2 py-0.5 rounded bg-[#E7E0D6] text-[#44403C] font-medium">বাংলা</button>
+            </div>
+          </div>
+          <p id="reminder-text" class="text-xs text-[#44403C] leading-relaxed"></p>
+          <button onclick="copyReminder()" class="text-[11px] font-semibold text-[#C2410C] hover:underline">Copy Reminder</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Daily Deliveries & Collections -->
+    <aside class="lg:col-span-4 space-y-4">
+      <!-- Daily Collections -->
+      <div class="khata-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#78716C]">Today's Collections (Dues)</h2>
+          <span id="total-due-pill" class="mono text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">₹1,070</span>
+        </div>
+        <div id="collections-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Daily Deliveries -->
+      <div class="khata-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#78716C]">Daily Deliveries</h2>
+          <span id="delivery-count" class="text-xs text-[#78716C]">0 orders</span>
+        </div>
+        <div id="deliveries-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- "What do you remember?" Modal -->
+  <div id="memory-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-[#E7E0D6] max-w-lg w-full p-5 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#1C1917]">What does Geniffy remember?</h3>
+        <button onclick="closeMemoryModal()" class="text-xs text-[#78716C] hover:text-[#1C1917]">Close ✕</button>
+      </div>
+      <p id="modal-space-id" class="mono text-[11px] text-[#78716C]"></p>
+      <pre id="modal-memory-json" class="text-xs mono bg-[#FAF7F2] border border-[#E7E0D6] rounded-lg p-3 max-h-72 overflow-auto whitespace-pre-wrap"></pre>
+    </div>
+  </div>
+
+  <script>
+    const SHOP_ID = 'ma_tara_shyambazar';
+    let appState = null;
+    let activeCustomerId = 'ananya';
+    let currentDraft = null;
+    let reminderLang = 'en';
+
+    // Offline fallback seed so the UI also renders cleanly on static canvas preview
+    const FALLBACK_STATE = {
+      geniffy_configured: false,
+      shop: { id: SHOP_ID, name: 'Ma Tara Stores', neighbourhood: 'Shyambazar, Kolkata' },
+      customers: [
+        {
+          id: 'ananya', shop_id: SHOP_ID, name: 'Ananya Chatterjee', phone: '+91 98300 11223',
+          address: '14B Raja Nabakrishna St', due: 450, promise_date: new Date().toISOString().slice(0,10),
+          last_order: {
+            items: [
+              { name: 'Gobindobhog Rice', qty: '5 kg', price: 550 },
+              { name: 'Mustard Oil', qty: '1 L', price: 175 },
+              { name: 'Masoor Dal', qty: '1.5 kg', price: 175 }
+            ],
+            total: 900, paid: 450, due: 450
+          }
+        },
+        {
+          id: 'subhajit', shop_id: SHOP_ID, name: 'Subhajit Sen', phone: '+91 98311 44556',
+          address: '8/2 Hatibagan Lane', due: 0, promise_date: null,
+          last_order: {
+            items: [
+              { name: 'Aashirvaad Atta', qty: '5 kg', price: 275 },
+              { name: 'Tata Salt', qty: '1 kg', price: 28 },
+              { name: 'Darjeeling Tea', qty: '500 g', price: 210 }
+            ],
+            total: 513, paid: 513, due: 0
+          }
+        },
+        {
+          id: 'rameshwar', shop_id: SHOP_ID, name: 'Rameshwar Das', phone: '+91 98304 77889',
+          address: '22 Sovabazar St (Home Kitchen)', due: 620, promise_date: new Date().toISOString().slice(0,10),
+          last_order: {
+            items: [
+              { name: 'Potatoes', qty: '10 kg', price: 320 },
+              { name: 'Onions', qty: '5 kg', price: 225 },
+              { name: 'Mustard Oil', qty: '2 L', price: 350 }
+            ],
+            total: 895, paid: 275, due: 620
+          }
+        }
+      ],
+      daily_deliveries: [
+        { customer_id: 'ananya', customer_name: 'Ananya Chatterjee', address: '14B Raja Nabakrishna St', date: '4 days ago', summary: '5 kg Gobindobhog Rice, 1 L Mustard Oil, 1.5 kg Masoor Dal', total: 900, due: 450, status: 'Delivered · Half Paid' },
+        { customer_id: 'rameshwar', customer_name: 'Rameshwar Das', address: '22 Sovabazar St', date: 'Yesterday', summary: '10 kg Potatoes, 5 kg Onions, 2 L Mustard Oil', total: 895, due: 620, status: 'Delivered · Due ₹620' }
+      ],
+      daily_collections: [
+        { customer_id: 'ananya', customer_name: 'Ananya Chatterjee', due: 450, promise_date: new Date().toISOString().slice(0,10), reminder: { en: 'Namaskar Ananya, gentle reminder: ₹450 from your previous order is due.', bn: 'নমস্কার অনন্যা, আপনার আগের অর্ডারের ₹450 বাকি আছে।' } },
+        { customer_id: 'rameshwar', customer_name: 'Rameshwar Das', due: 620, promise_date: new Date().toISOString().slice(0,10), reminder: { en: 'Namaskar Rameshwar, gentle reminder: ₹620 from your previous order is due.', bn: 'নমস্কার রামেশ্বর, আপনার আগের অর্ডারের ₹620 বাকি আছে।' } }
+      ]
+    };
+
+    async function loadState() {
+      try {
+        const res = await fetch('/api/state');
+        if (!res.ok) throw new Error('Backend unavailable');
+        appState = await res.json();
+      } catch {
+        appState = JSON.parse(JSON.stringify(FALLBACK_STATE));
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      const badge = document.getElementById('geniffy-status');
+      if (appState.geniffy_configured) {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Geniffy Connected';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span> Demo Ledger Mode (Set GENIFFY_API_KEY)';
+      }
+
+      // Customer list
+      const listEl = document.getElementById('customer-list');
+      listEl.innerHTML = appState.customers.map(c => {
+        const active = c.id === activeCustomerId;
+        const dueBadge = c.due > 0
+          ? `<span class="mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">₹${c.due}</span>`
+          : `<span class="text-[11px] font-medium text-emerald-700">Clear</span>`;
+        return `
+          <button onclick="selectCustomer('${c.id}')" class="w-full text-left p-2.5 rounded-lg border transition ${active ? 'border-[#C2410C] bg-[#FFF7ED]' : 'border-[#E7E0D6] bg-white hover:bg-[#FAF7F2]'}">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-[#1C1917]">${c.name}</span>
+              ${dueBadge}
+            </div>
+            <div class="text-[11px] text-[#78716C] truncate mt-0.5">${c.address}</div>
+          </button>
+        `;
+      }).join('');
+
+      // Active customer header
+      const cust = appState.customers.find(c => c.id === activeCustomerId) || appState.customers[0];
+      if (cust) {
+        document.getElementById('active-cust-name').textContent = cust.name;
+        document.getElementById('active-cust-meta').textContent = `${cust.address} · Space: user_${SHOP_ID}__${cust.id}`;
+        const dueEl = document.getElementById('active-cust-due-badge');
+        if (cust.due > 0) {
+          dueEl.className = 'mono text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          dueEl.textContent = `₹${cust.due} due`;
+        } else {
+          dueEl.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          dueEl.textContent = 'No dues';
+        }
+      }
+
+      // Collections
+      const totalDue = appState.daily_collections.reduce((s, x) => s + x.due, 0);
+      document.getElementById('total-due-pill').textContent = `₹${totalDue.toLocaleString('en-IN')}`;
+      const colEl = document.getElementById('collections-list');
+      if (appState.daily_collections.length === 0) {
+        colEl.innerHTML = '<p class="text-xs text-[#78716C]">All customer dues are settled.</p>';
+      } else {
+        colEl.innerHTML = appState.daily_collections.map(item => `
+          <div class="p-3 rounded-lg border border-[#E7E0D6] bg-[#FAF7F2] space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-[#1C1917]">${item.customer_name}</div>
+                <div class="text-[11px] text-[#78716C]">Promised: ${item.promise_date}</div>
+              </div>
+              <span class="mono text-sm font-bold text-amber-800">₹${item.due}</span>
+            </div>
+            <button onclick="markPaid('${item.customer_id}', ${item.due})" class="w-full text-xs font-semibold py-1.5 rounded-md bg-white border border-[#E7E0D6] hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition">
+              Mark ₹${item.due} Paid (Correct Memory)
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Deliveries
+      document.getElementById('delivery-count').textContent = `${appState.daily_deliveries.length} orders`;
+      const delEl = document.getElementById('deliveries-list');
+      delEl.innerHTML = appState.daily_deliveries.map(d => `
+        <div class="p-2.5 rounded-lg border border-[#E7E0D6] bg-white space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#1C1917]">${d.customer_name}</span>
+            <span class="mono text-xs font-semibold text-[#44403C]">₹${d.total}</span>
+          </div>
+          <p class="text-[11px] text-[#57534E]">${d.summary}</p>
+          <div class="flex items-center justify-between text-[10px] text-[#78716C] pt-1">
+            <span>${d.date}</span>
+            <span class="font-medium ${d.due > 0 ? 'text-amber-700' : 'text-emerald-700'}">${d.status}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectCustomer(id) {
+      activeCustomerId = id;
+      currentDraft = null;
+      renderAll();
+    }
+
+    function setQuickMsg(text) {
+      document.getElementById('wa-message').value = text;
+    }
+
+    async function draftOrder() {
+      const msg = document.getElementById('wa-message').value.trim();
+      if (!msg) return;
+      let data;
+      try {
+        const res = await fetch('/api/draft-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shop_id: SHOP_ID, customer_id: activeCustomerId, message: msg })
+        });
+        if (!res.ok) throw new Error('API error');
+        data = await res.json();
+      } catch {
+        // Local preview fallback
+        const cust = appState.customers.find(c => c.id === activeCustomerId);
+        const items = msg.toLowerCase().includes('last') && cust.last_order ? [...cust.last_order.items] : [];
+        if (msg.toLowerCase().includes('atta')) items.push({ name: 'Atta', qty: '2 kg', price: 110 });
+        const total = items.reduce((s, i) => s + i.price, 0);
+        data = {
+          briefing: `Last order: ${cust.last_order.items.map(i => i.qty + ' ' + i.name).join(', ')}. Previous due: ₹${cust.due}.`,
+          items,
+          order_total: total,
+          previous_due: cust.due,
+          due_flagged: cust.due > 0,
+          reminder: {
+            en: cust.due > 0 ? `Namaskar ${cust.name.split(' ')[0]}, gentle reminder: ₹${cust.due} is due.` : 'All clear!',
+            bn: cust.due > 0 ? `নমস্কার ${cust.name.split(' ')[0]}, আগের ₹${cust.due} বাকি আছে।` : 'কোনো বাকি নেই!'
+          }
+        };
+      }
+      currentDraft = data;
+      renderDraft(data);
+    }
+
+    function renderDraft(data) {
+      document.getElementById('briefing-text').textContent = data.briefing;
+      const dueAlert = document.getElementById('due-alert');
+      if (data.due_flagged) {
+        dueAlert.classList.remove('hidden');
+        document.getElementById('due-alert-amount').textContent = `₹${data.previous_due}`;
+      } else {
+        dueAlert.classList.add('hidden');
+      }
+
+      const tbody = document.getElementById('draft-items-body');
+      if (!data.items || data.items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-3 text-center text-[#78716C]">No items detected. Try "same as last time" or "2 kg atta".</td></tr>';
+      } else {
+        tbody.innerHTML = data.items.map(i => `
+          <tr>
+            <td class="py-1.5 font-medium text-[#1C1917]">${i.name}</td>
+            <td class="py-1.5 text-[#57534E]">${i.qty}</td>
+            <td class="py-1.5 text-right mono">₹${i.price}</td>
+          </tr>
+        `).join('');
+      }
+      document.getElementById('draft-order-total').textContent = `₹${data.order_total}`;
+      document.getElementById('paid-now-input').value = Math.round(data.order_total / 2);
+      document.getElementById('promise-date-input').value = new Date().toISOString().slice(0, 10);
+
+      document.getElementById('reminder-box').classList.remove('hidden');
+      updateReminderText();
+    }
+
+    function setReminderLang(lang) {
+      reminderLang = lang;
+      document.getElementById('btn-lang-en').className = lang === 'en' ? 'text-[11px] px-2 py-0.5 rounded bg-[#C2410C] text-white font-medium' : 'text-[11px] px-2 py-0.5 rounded bg-[#E7E0D6] text-[#44403C] font-medium';
+      document.getElementById('btn-lang-bn').className = lang === 'bn' ? 'text-[11px] px-2 py-0.5 rounded bg-[#C2410C] text-white font-medium' : 'text-[11px] px-2 py-0.5 rounded bg-[#E7E0D6] text-[#44403C] font-medium';
+      updateReminderText();
+    }
+
+    function updateReminderText() {
+      if (!currentDraft || !currentDraft.reminder) return;
+      document.getElementById('reminder-text').textContent = currentDraft.reminder[reminderLang] || currentDraft.reminder.en;
+    }
+
+    function copyReminder() {
+      const txt = document.getElementById('reminder-text').textContent;
+      navigator.clipboard?.writeText(txt);
+    }
+
+    async function confirmOrder() {
+      if (!currentDraft || !currentDraft.items.length) return;
+      const paidNow = parseInt(document.getElementById('paid-now-input').value || '0', 10);
+      const promiseDate = document.getElementById('promise-date-input').value || null;
+      const rawMessage = document.getElementById('wa-message').value;
+      await fetch('/api/confirm-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shop_id: SHOP_ID,
+          customer_id: activeCustomerId,
+          items: currentDraft.items,
+          total: currentDraft.order_total,
+          paid_now: paidNow,
+          promise_date: promiseDate,
+          raw_message: rawMessage
+        })
+      });
+      await loadState();
+    }
+
+    async function markPaid(customerId, amount) {
+      await fetch('/api/record-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop_id: SHOP_ID, customer_id: customerId, amount_paid: amount, note: 'Collected via Digital Khata' })
+      });
+      await loadState();
+    }
+
+    async function openMemoryModal() {
+      document.getElementById('memory-modal').classList.remove('hidden');
+      document.getElementById('modal-space-id').textContent = `Space: user_${SHOP_ID}__${activeCustomerId}`;
+      try {
+        const res = await fetch(`/api/memory/${SHOP_ID}/${activeCustomerId}`);
+        const data = await res.json();
+        document.getElementById('modal-memory-json').textContent = JSON.stringify(data.context, null, 2);
+      } catch {
+        document.getElementById('modal-memory-json').textContent = 'Run FastAPI server (uvicorn app:app) to inspect live Geniffy context().';
+      }
+    }
+
+    function closeMemoryModal() {
+      document.getElementById('memory-modal').classList.add('hidden');
+    }
+
+    async function forgetCustomer() {
+      await fetch(`/api/memory/${SHOP_ID}/${activeCustomerId}`, { method: 'DELETE' });
+      alert(`Memory cleared for ${activeCustomerId} (forget_space called).`);
+    }
+
+    async function resetDemo() {
+      await fetch('/api/demo/reset', { method: 'POST' });
+      await loadState();
+    }
+
+    loadState();
+  </script>
+</body>
+</html>

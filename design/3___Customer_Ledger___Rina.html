@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3 · Customer Ledger — Rina</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      font-family: 'SF Pro Rounded', 'Nunito', 'Noto Sans Bengali', -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100%;
+    }
+    .mesh-bg {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.30) 0%, transparent 42%),
+        radial-gradient(circle at 90% 18%, rgba(234, 88, 12, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 82% 88%, rgba(20, 184, 166, 0.30) 0%, transparent 48%),
+        linear-gradient(155deg, #031e19 0%, #07322f 48%, #042427 100%);
+    }
+    body.light-mode .mesh-bg {
+      background:
+        radial-gradient(circle at 14% 12%, rgba(251, 191, 36, 0.45) 0%, transparent 44%),
+        radial-gradient(circle at 88% 18%, rgba(251, 146, 60, 0.36) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(45, 212, 191, 0.42) 0%, transparent 48%),
+        linear-gradient(155deg, #d1fae5 0%, #ccfbf1 52%, #fef3c7 100%);
+    }
+    .glass {
+      background: rgba(8, 34, 31, 0.56);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 14px 36px rgba(0, 0, 0, 0.32);
+    }
+    .glass-card { border-radius: 30px; }
+    body.light-mode .glass {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+    }
+    body.light-mode .text-white { color: #0f172a !important; }
+    body.light-mode .text-slate-100 { color: #1e293b !important; }
+    .glass-green {
+      background: linear-gradient(180deg, rgba(22, 163, 74, 0.78), rgba(20, 83, 45, 0.85));
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(134, 239, 172, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      color: #ffffff !important;
+    }
+    .glass-coral {
+      background: linear-gradient(180deg, rgba(190, 18, 60, 0.62), rgba(136, 19, 55, 0.72));
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(253, 164, 175, 0.58);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      color: #ffffff !important;
+    }
+  </style>
+</head>
+<body class="mesh-bg text-white relative pb-32">
+  <div class="relative z-10 max-w-[390px] mx-auto px-4 pt-5 space-y-5">
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="glass w-12 h-12 rounded-full flex items-center justify-center text-lg font-extrabold text-white">RS</div>
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-white">Rina Sen</h1>
+          <p class="text-xs font-medium text-slate-100">14B Raja Nabakrishna St</p>
+        </div>
+      </div>
+      <button onclick="document.body.classList.toggle('light-mode')" aria-label="Toggle light mode" class="glass rounded-full w-9 h-9 flex items-center justify-center text-sm font-bold text-white">
+        ☀
+      </button>
+    </header>
+
+    <section class="glass-coral glass-card p-5 space-y-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-white">Due now</p>
+        <p class="text-4xl font-extrabold text-white mt-1">Due now ₹450</p>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <a href="../record-payment/RecordPayment.html" class="glass-green flex-1 py-2.5 rounded-full text-center text-sm font-bold">
+          Record payment
+        </a>
+        <button class="glass flex-1 py-2.5 rounded-full text-sm font-bold text-white">
+          Remind
+        </button>
+      </div>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-sm font-bold text-white px-1">Usual order</h2>
+      <div class="flex flex-wrap gap-2">
+        <span class="glass rounded-full px-3.5 py-1.5 text-xs font-bold text-white">5 kg Gobindobhog rice</span>
+        <span class="glass rounded-full px-3.5 py-1.5 text-xs font-bold text-white">1 L mustard oil</span>
+        <span class="glass rounded-full px-3.5 py-1.5 text-xs font-bold text-white">1.5 kg masoor dal</span>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold text-white px-1">Timeline</h2>
+
+      <div class="glass glass-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold text-slate-100">Tue 15 Dec · Promise</p>
+          <p class="text-sm font-bold text-white mt-0.5">Will pay ₹450 by Fri 19 Dec</p>
+        </div>
+        <span class="glass rounded-full px-2.5 py-1 text-xs font-bold text-white whitespace-nowrap">Bal ₹450</span>
+      </div>
+
+      <div class="glass glass-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold text-slate-100">Mon 14 Dec · Payment</p>
+          <p class="text-sm font-bold text-white mt-0.5">Paid via UPI at delivery</p>
+        </div>
+        <div class="text-right">
+          <p class="text-base font-extrabold text-emerald-200">−₹450</p>
+          <p class="text-xs font-semibold text-slate-100">Bal ₹450</p>
+        </div>
+      </div>
+
+      <div class="glass glass-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold text-slate-100">Mon 14 Dec · Order</p>
+          <p class="text-sm font-bold text-white mt-0.5">Rice, mustard oil, masoor dal</p>
+        </div>
+        <div class="text-right">
+          <p class="text-base font-extrabold text-rose-200">+₹900</p>
+          <p class="text-xs font-semibold text-slate-100">Bal ₹900</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center pt-1 pb-2">
+      <p class="text-xs font-medium text-slate-100">Test data only</p>
+    </footer>
+  </div>
+
+  <nav aria-label="Primary navigation" class="fixed bottom-4 inset-x-4 max-w-[358px] mx-auto z-30 glass rounded-full p-1.5 grid grid-cols-4 gap-1" style="background: rgba(5, 28, 25, 0.88);">
+    <a href="../today/Today.html" class="rounded-full py-2 text-center text-xs font-semibold text-white hover:text-emerald-200">Today</a>
+    <a href="../new-order/NewOrder.html" class="rounded-full py-2 text-center text-xs font-semibold text-white hover:text-emerald-200">Orders</a>
+    <a href="#" class="rounded-full py-2 text-center text-xs font-bold text-white shadow-sm" style="background: rgba(16, 185, 129, 0.38); border: 1px solid rgba(167, 243, 208, 0.55);">Customers</a>
+    <a href="../memory/Memory.html" class="rounded-full py-2 text-center text-xs font-semibold text-white hover:text-emerald-200">Memory</a>
+  </nav>
+</body>
+</html>

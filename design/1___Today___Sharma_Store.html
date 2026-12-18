@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1 · Today — Sharma Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      font-family: 'SF Pro Rounded', 'Nunito', 'Noto Sans Bengali', -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100%;
+    }
+    .mesh-bg {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.30) 0%, transparent 42%),
+        radial-gradient(circle at 90% 18%, rgba(234, 88, 12, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 82% 88%, rgba(20, 184, 166, 0.30) 0%, transparent 48%),
+        radial-gradient(circle at 18% 85%, rgba(217, 119, 6, 0.22) 0%, transparent 42%),
+        linear-gradient(155deg, #031e19 0%, #07322f 48%, #042427 100%);
+    }
+    body.light-mode .mesh-bg {
+      background:
+        radial-gradient(circle at 14% 12%, rgba(251, 191, 36, 0.45) 0%, transparent 44%),
+        radial-gradient(circle at 88% 18%, rgba(251, 146, 60, 0.36) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(45, 212, 191, 0.42) 0%, transparent 48%),
+        linear-gradient(155deg, #d1fae5 0%, #ccfbf1 52%, #fef3c7 100%);
+    }
+    .glass {
+      background: rgba(8, 34, 31, 0.56);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 14px 36px rgba(0, 0, 0, 0.32);
+    }
+    .glass-card { border-radius: 30px; }
+    .glass-chip-box { border-radius: 26px; }
+    .glass-sheet { border-radius: 32px 32px 0 0; }
+    body.light-mode .glass {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 30px rgba(6, 78, 59, 0.12);
+      color: #0f172a;
+    }
+    body.light-mode .text-white { color: #0f172a !important; }
+    body.light-mode .text-slate-100 { color: #1e293b !important; }
+    .glass-green {
+      background: linear-gradient(180deg, rgba(22, 163, 74, 0.78), rgba(20, 83, 45, 0.85));
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(134, 239, 172, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 20px rgba(21, 128, 61, 0.32);
+      color: #ffffff !important;
+    }
+    .glass-coral {
+      background: linear-gradient(180deg, rgba(190, 18, 60, 0.62), rgba(136, 19, 55, 0.72));
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(253, 164, 175, 0.58);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      color: #ffffff !important;
+    }
+    .orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(50px);
+      pointer-events: none;
+      z-index: 0;
+    }
+  </style>
+</head>
+<body class="mesh-bg text-white relative pb-32">
+  <div class="orb w-48 h-48 bg-amber-400/20 -top-10 -left-10"></div>
+  <div class="orb w-56 h-56 bg-teal-300/15 top-64 -right-16"></div>
+  <div class="orb w-44 h-44 bg-orange-500/20 bottom-20 left-6"></div>
+
+  <div class="relative z-10 max-w-[390px] mx-auto px-4 pt-5 space-y-5">
+    <header class="flex items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-100">Thu, 17 Dec</p>
+        <h1 class="text-3xl font-extrabold tracking-tight text-white mt-0.5">Sharma Store</h1>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="toggleEmptyState()" class="glass rounded-full px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap active:scale-95 transition">
+          Empty view
+        </button>
+        <button onclick="document.body.classList.toggle('light-mode')" aria-label="Toggle light mode" class="glass rounded-full w-9 h-9 flex items-center justify-center text-sm font-bold text-white active:scale-95 transition">
+          ☀
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div class="glass glass-chip-box px-4 py-3.5">
+        <p class="text-xs font-semibold text-slate-100">Deliveries</p>
+        <p class="text-xl font-extrabold text-white mt-0.5">3 deliveries</p>
+      </div>
+      <div class="glass-coral glass-chip-box px-4 py-3.5">
+        <p class="text-xs font-semibold text-white">To collect</p>
+        <p class="text-xl font-extrabold text-white mt-0.5">₹2,350 to collect</p>
+      </div>
+    </div>
+
+    <div id="today-content" class="space-y-5">
+      <section class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-lg font-bold text-white">Deliveries</h2>
+          <span class="text-xs font-semibold text-slate-100">3 pending</span>
+        </div>
+
+        <div class="glass glass-card p-4 space-y-3 active:scale-[0.98] transition-transform">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">Rina Sen</h3>
+              <p class="text-sm text-slate-100 mt-0.5">5 kg Gobindobhog rice, 1 L mustard oil, 2 kg atta</p>
+            </div>
+            <span class="text-base font-extrabold text-white">₹1,010</span>
+          </div>
+          <button onclick="markDelivered(this)" class="glass-green w-full py-2.5 rounded-full text-sm font-bold active:scale-[0.98] transition">
+            Delivered
+          </button>
+        </div>
+
+        <div class="glass glass-card p-4 space-y-3 active:scale-[0.98] transition-transform">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">Subhajit Roy</h3>
+              <p class="text-sm text-slate-100 mt-0.5">5 kg atta, 1 kg Tata salt, 500 g tea</p>
+            </div>
+            <span class="text-base font-extrabold text-white">₹515</span>
+          </div>
+          <button onclick="markDelivered(this)" class="glass-green w-full py-2.5 rounded-full text-sm font-bold active:scale-[0.98] transition">
+            Delivered
+          </button>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-lg font-bold text-white">Collect</h2>
+          <span class="text-xs font-semibold text-slate-100">Overdue first</span>
+        </div>
+
+        <div class="glass glass-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-base font-bold text-white">Rina Sen</h3>
+                <span class="glass-coral rounded-full px-2.5 py-0.5 text-xs font-bold text-white">Overdue 3 days</span>
+              </div>
+              <p class="text-xs text-slate-100 mt-1">Promised Mon 14 Dec</p>
+            </div>
+            <div class="glass-coral rounded-2xl px-3 py-1.5 text-right">
+              <span class="text-lg font-extrabold text-white">₹450</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openRemindSheet('Rina Sen', 450, 'en')" class="glass flex-1 py-2 rounded-full text-sm font-bold text-white active:scale-95 transition">
+              Remind
+            </button>
+            <button onclick="openRemindSheet('Rina Sen', 450, 'bn')" class="glass px-4 py-2 rounded-full text-sm font-bold text-white active:scale-95 transition">
+              বাংলা
+            </button>
+          </div>
+        </div>
+
+        <div class="glass glass-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-base font-bold text-white">Rameshwar Das</h3>
+                <span class="glass-coral rounded-full px-2.5 py-0.5 text-xs font-bold text-white">Overdue 1 day</span>
+              </div>
+              <p class="text-xs text-slate-100 mt-1">Home kitchen · Sovabazar</p>
+            </div>
+            <div class="glass-coral rounded-2xl px-3 py-1.5 text-right">
+              <span class="text-lg font-extrabold text-white">₹1,900</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openRemindSheet('Rameshwar Das', 1900, 'en')" class="glass flex-1 py-2 rounded-full text-sm font-bold text-white active:scale-95 transition">
+              Remind
+            </button>
+            <button onclick="openRemindSheet('Rameshwar Das', 1900, 'bn')" class="glass px-4 py-2 rounded-full text-sm font-bold text-white active:scale-95 transition">
+              বাংলা
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="today-empty" class="hidden glass glass-card p-8 text-center space-y-2">
+      <p class="text-2xl">✓</p>
+      <h2 class="text-lg font-bold text-white">All caught up.</h2>
+      <p class="text-sm text-slate-100">No deliveries or dues today.</p>
+    </div>
+
+    <footer class="text-center pt-1 pb-2">
+      <p class="text-xs font-medium text-slate-100">Test data only</p>
+    </footer>
+  </div>
+
+  <nav aria-label="Primary navigation" class="fixed bottom-4 inset-x-4 max-w-[358px] mx-auto z-30 glass rounded-full p-1.5 grid grid-cols-4 gap-1" style="background: rgba(5, 28, 25, 0.88);">
+    <a href="#" class="rounded-full py-2 text-center text-xs font-bold text-white shadow-sm" style="background: rgba(16, 185, 129, 0.38); border: 1px solid rgba(167, 243, 208, 0.55);">Today</a>
+    <a href="../new-order/NewOrder.html" class="rounded-full py-2 text-center text-xs font-semibold text-white hover:text-emerald-200">Orders</a>
+    <a href="../customer-ledger/CustomerLedger.html" class="rounded-full py-2 text-center text-xs font-semibold text-white hover:text-emerald-200">Customers</a>
+    <a href="../memory/Memory.html" class="rounded-full py-2 text-center text-xs font-semibold text-white hover:text-emerald-200">Memory</a>
+  </nav>
+
+  <div id="remind-sheet" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end justify-center">
+    <div class="glass glass-sheet w-full max-w-[390px] p-5 pb-8 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-white/40 mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <h3 id="sheet-title" class="text-lg font-bold text-white">Remind Rina Sen</h3>
+        <button onclick="closeRemindSheet()" class="glass rounded-full px-3 py-1 text-xs font-bold text-white">Close</button>
+      </div>
+      <textarea id="remind-draft" rows="4" class="w-full rounded-3xl bg-black/30 border border-white/30 p-3.5 text-sm text-white placeholder-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"></textarea>
+      <button onclick="closeRemindSheet()" class="glass-green w-full py-3 rounded-full text-sm font-bold">
+        Open WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function toggleEmptyState() {
+      document.getElementById('today-content').classList.toggle('hidden');
+      document.getElementById('today-empty').classList.toggle('hidden');
+    }
+    function markDelivered(btn) {
+      btn.textContent = '✓ Marked delivered';
+      btn.classList.add('opacity-80');
+    }
+    function openRemindSheet(name, amount, lang) {
+      document.getElementById('sheet-title').textContent = 'Remind ' + name;
+      const first = name.split(' ')[0];
+      document.getElementById('remind-draft').value = lang === 'bn'
+        ? `নমস্কার ${first}, শর্মা স্টোর থেকে বলছি। আপনার ₹${amount} বাকি আছে। সুবিধা মতো GPay বা দোকানে দিয়ে দেবেন।`
+        : `Hi ${first}, quick reminder from Sharma Store — ₹${amount} is pending on your khata. Please pay via UPI or on delivery.`;
+      document.getElementById('remind-sheet').classList.remove('hidden');
+    }
+    function closeRemindSheet() {
+      document.getElementById('remind-sheet').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
