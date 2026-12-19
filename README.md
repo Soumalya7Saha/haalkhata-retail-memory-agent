@@ -40,10 +40,9 @@ Small shops take orders over **WhatsApp and phone** and keep credit in a paper n
 ---
 
 ## 🎬 Demo
-
-```text
 **Demo Link: (https://haalkhata-retail-memory-agent-529993252580.asia-southeast1.run.app/)**
 
+```text
 1️⃣  SAVE      Rina orders 2 kg atta, 1 kg sugar, and 1 L mustard oil.
               The owner confirms ₹900. Rina pays ₹450.
 
