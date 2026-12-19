@@ -16,7 +16,7 @@ export default function App() {
   const [dashboardError, setDashboardError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<AppTab>('today');
-  const [activeCustomerId, setActiveCustomerId] = useState<string>('rina_das');
+  const [activeCustomerId, setActiveCustomerId] = useState<string>('ramesh_das');
   const [refreshTick, setRefreshTick] = useState(0);
   const [seeding, setSeeding] = useState(false);
 
@@ -88,17 +88,18 @@ export default function App() {
 
   const handleSavePayment = async (
     customerId: string,
-    amountPaid: number,
-    note: string
+    amount: number,
+    note: string,
+    kind: 'payment' | 'correction'
   ) => {
     const res = await fetch('/api/payments', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ customerId, amount: amountPaid, note }),
+      body: JSON.stringify({ customerId, amount, note, kind }),
     });
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to save payment.');
+      throw new Error(errData.error || 'Failed to save entry.');
     }
     await fetchDashboard();
   };
@@ -119,7 +120,7 @@ export default function App() {
     try {
       const res = await fetch('/api/demo/seed', { method: 'POST' });
       if (res.ok) {
-        setActiveCustomerId('rina_das');
+        setActiveCustomerId('ramesh_das');
         await fetchDashboard();
       }
     } finally {
@@ -135,6 +136,11 @@ export default function App() {
   const handleOrderForCustomer = (customerId: string) => {
     setActiveCustomerId(customerId);
     setActiveTab('orders');
+  };
+
+  const handleOpenMemory = (customerId: string) => {
+    setActiveCustomerId(customerId);
+    setActiveTab('memory');
   };
 
   return (
@@ -205,6 +211,7 @@ export default function App() {
                 onOpenRecordPayment={(customer) => setPaymentModalCustomer(customer)}
                 onOpenRemind={(target, lang) => setRemindTarget({ target, lang })}
                 onOrderForCustomer={handleOrderForCustomer}
+                onOpenMemory={handleOpenMemory}
               />
             )}
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CustomerSummary, OrderItem } from '../types';
+import { AIProviderMode, CustomerSummary, OrderItem } from '../types';
 
 interface OrdersScreenProps {
   customers: CustomerSummary[];
@@ -36,13 +36,19 @@ export function OrdersScreen({
 
   const [useCustomCustomer, setUseCustomCustomer] = useState(false);
   const [customCustomerName, setCustomCustomerName] = useState('');
-  const [message, setMessage] = useState('same as last time, plus 2 kg atta');
+  const [message, setMessage] = useState('usual order for Ramesh');
   const [items, setItems] = useState<OrderItem[]>([]);
+  const [paidNowInput, setPaidNowInput] = useState('0');
   const [deliveryDate, setDeliveryDate] = useState(todayIso);
   const [draftNote, setDraftNote] = useState('Ready to read WhatsApp message');
   const [existingDue, setExistingDue] = useState<number>(selectedCustomer?.due ?? 0);
   const [memoryUsed, setMemoryUsed] = useState<string>('');
+  const [memorySpaceId, setMemorySpaceId] = useState<string>('');
+  const [memoryMode, setMemoryMode] = useState<'geniffy' | 'local-fallback' | null>(null);
+  const [parserMode, setParserMode] = useState<AIProviderMode | null>(null);
+  const [matchedNotice, setMatchedNotice] = useState<string | null>(null);
   const [paymentPromise, setPaymentPromise] = useState<{ amount: number; date: string } | null>(null);
+  const [recentMessages, setRecentMessages] = useState<Array<{ role: 'in' | 'sys'; text: string }>>([]);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -55,6 +61,7 @@ export function OrdersScreen({
     setErrorMsg(null);
     setConfirmedBanner(null);
     setPaymentPromise(null);
+    setMatchedNotice(null);
     if (!useCustomCustomer && selectedCustomer) {
       setExistingDue(selectedCustomer.due);
       void fetch(`/api/customers/${encodeURIComponent(selectedCustomer.id)}`)
@@ -64,7 +71,7 @@ export function OrdersScreen({
             setItems(ledger.lastOrder.items);
             setDraftNote(
               selectedCustomer.lastOrderDate
-                ? `Filled from last order on ${selectedCustomer.lastOrderDate}`
+                ? `Last order on ${selectedCustomer.lastOrderDate}`
                 : 'Loaded last order'
             );
           } else {
@@ -82,6 +89,8 @@ export function OrdersScreen({
           if (mem?.contextText) {
             setMemoryUsed(mem.contextText);
           }
+          if (mem?.spaceId) setMemorySpaceId(mem.spaceId);
+          if (mem?.mode) setMemoryMode(mem.mode);
         })
         .catch(() => {
           setMemoryUsed('');
@@ -90,10 +99,17 @@ export function OrdersScreen({
       setExistingDue(0);
       setItems([]);
       setMemoryUsed('');
+      setMemorySpaceId('');
+      setMemoryMode(null);
     }
   }, [selectedCustomer?.id, useCustomCustomer]);
 
   const orderTotal = items.reduce((sum, item) => sum + Math.round(item.qty * item.unitPrice), 0);
+  const parsedPaidNow = Math.max(
+    0,
+    Math.min(orderTotal, Number.parseInt(paidNowInput || '0', 10) || 0)
+  );
+  const creditAdded = Math.max(0, orderTotal - parsedPaidNow);
 
   const stepQty = (idx: number, delta: number) => {
     setItems((prev) =>
@@ -137,6 +153,7 @@ export function OrdersScreen({
     setIsLoading(true);
     setErrorMsg(null);
     setConfirmedBanner(null);
+    setMatchedNotice(null);
 
     try {
       const res = await fetch('/api/orders/draft', {
@@ -153,16 +170,47 @@ export function OrdersScreen({
         throw new Error(data.error || "Couldn't read that message. Try again.");
       }
 
+      if (data.customerId && data.customerId !== selectedCustomer?.id) {
+        setUseCustomCustomer(false);
+        onSelectCustomer(data.customerId);
+        if (data.customerMatchedFromMessage) {
+          setMatchedNotice(`Matched ${data.customerName} from message`);
+        }
+      }
+
       setExistingDue(data.existingDue ?? 0);
       setMemoryUsed(data.memoryUsed || '');
+      setMemorySpaceId(data.spaceId || '');
+      setMemoryMode(data.memoryMode || null);
+      setParserMode(data.parserMode || data.draft?.parserMode || null);
       setPaymentPromise(data.draft?.paymentPromise ?? null);
+
+      if (typeof data.draft?.paidNow === 'number' && data.draft.paidNow > 0) {
+        setPaidNowInput(String(data.draft.paidNow));
+      } else if (data.draft?.isCredit) {
+        setPaidNowInput('0');
+      }
+
       if (data.draft?.deliveryDate) {
         setDeliveryDate(data.draft.deliveryDate);
       }
       setDraftNote(data.draft?.note || 'Drafted from message');
 
-      if (Array.isArray(data.draft?.items) && data.draft.items.length > 0) {
-        setItems(data.draft.items);
+      const draftItems = Array.isArray(data.draft?.items) ? data.draft.items : [];
+      setRecentMessages((prev) => [
+        ...prev.slice(-3),
+        { role: 'in', text: trimmed },
+        {
+          role: 'sys',
+          text:
+            draftItems.length > 0
+              ? `Recalled ${data.customerName}'s memory (${data.spaceId}) · Drafted ${draftItems.length} item(s).`
+              : data.draft?.cannotOrderReason || 'No orderable items found.',
+        },
+      ]);
+
+      if (draftItems.length > 0) {
+        setItems(draftItems);
       } else {
         setItems([]);
         setErrorMsg(
@@ -192,6 +240,7 @@ export function OrdersScreen({
           customerId: useCustomCustomer ? undefined : selectedCustomer?.id,
           customerName: useCustomCustomer ? customCustomerName.trim() : selectedCustomer?.name,
           items: activeItems,
+          paidNow: parsedPaidNow,
           deliveryDate,
           rawMessage: message.trim(),
           paymentPromise,
@@ -202,10 +251,11 @@ export function OrdersScreen({
         throw new Error(data.error || 'Could not confirm order.');
       }
       setConfirmedBanner(
-        `Order confirmed (₹${orderTotal.toLocaleString('en-IN')}) and saved to ledger & memory.`
+        `Saved: ₹${orderTotal.toLocaleString('en-IN')} total · ₹${parsedPaidNow.toLocaleString('en-IN')} paid · ₹${creditAdded.toLocaleString('en-IN')} baki.`
       );
       setUseCustomCustomer(false);
       setCustomCustomerName('');
+      setPaidNowInput('0');
       await onOrderConfirmed(data.customerId);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to confirm order.');
@@ -216,6 +266,7 @@ export function OrdersScreen({
 
   const handleDiscard = () => {
     setItems([]);
+    setPaidNowInput('0');
     setPaymentPromise(null);
     setConfirmedBanner(null);
     setErrorMsg(null);
@@ -224,6 +275,13 @@ export function OrdersScreen({
   const activeName = useCustomCustomer
     ? customCustomerName.trim() || 'New customer'
     : selectedCustomer?.name || 'Customer';
+
+  const modeLabel =
+    memoryMode === 'geniffy'
+      ? 'Geniffy live'
+      : memoryMode === 'local-fallback'
+        ? 'Local fallback'
+        : 'Memory';
 
   return (
     <div className="space-y-4">
@@ -293,28 +351,50 @@ export function OrdersScreen({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left column: WhatsApp message input + memory used */}
+        {/* Left column: WhatsApp chat input + ALWAYS-VISIBLE Memory panel */}
         <div className="lg:col-span-5 space-y-4">
           <div className="glass glass-card rounded-tl-lg p-4 space-y-3">
             <div className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-100">
               <span className="font-bold">{activeName} · WhatsApp</span>
-              <span>Paste message</span>
+              {parserMode && (
+                <span className="glass rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                  {parserMode === 'rule-based' ? 'Rule-based parser' : `${parserMode} AI`}
+                </span>
+              )}
             </div>
+
+            {recentMessages.length > 0 && (
+              <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                {recentMessages.map((msg, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-2xl px-3 py-1.5 text-xs leading-snug ${
+                      msg.role === 'in'
+                        ? 'bg-emerald-600/20 text-slate-900 dark:text-white ml-4 text-right font-semibold'
+                        : 'bg-white/40 dark:bg-white/10 text-slate-700 dark:text-slate-100 mr-4'
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <textarea
               rows={3}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Paste customer message (English, Hinglish, or বাংলা)…"
+              placeholder="Paste WhatsApp message (English, Banglish, or বাংলা)…"
               aria-label="Customer WhatsApp message"
               className="w-full rounded-2xl bg-white/55 dark:bg-black/25 border border-slate-300/80 dark:border-white/25 px-3 py-2.5 text-base font-semibold text-slate-900 dark:text-white leading-snug focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             />
 
             <div className="flex flex-wrap gap-1.5">
               {[
-                'same as last time',
+                'usual order for Ramesh',
+                '2 kg chini, baki thak',
+                'Ramesh ke 1 litre tel dio, 100 taka dilo',
                 'same as last week, plus 2 kg atta',
-                'make rice 10 kg, no sugar this time',
                 'আগের বারের মতো, সাথে ২ কেজি আটা',
               ].map((preset) => (
                 <button
@@ -334,8 +414,14 @@ export function OrdersScreen({
               disabled={isLoading}
               className="glass-green w-full min-h-[44px] rounded-full py-2.5 px-4 text-sm font-bold active:scale-[0.98] transition disabled:opacity-50"
             >
-              {isLoading ? 'Reading message…' : 'Draft order from memory'}
+              {isLoading ? 'Recalling memory & drafting…' : 'Draft order from memory'}
             </button>
+
+            {matchedNotice && (
+              <div className="glass glass-box px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                {matchedNotice}
+              </div>
+            )}
 
             {errorMsg && (
               <div className="glass-coral glass-box px-3.5 py-2.5 text-xs font-semibold text-white">
@@ -344,15 +430,22 @@ export function OrdersScreen({
             )}
           </div>
 
-          <details className="glass glass-card p-4">
-            <summary className="text-sm font-bold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between min-h-[32px]">
-              <span>Memory used for {activeName.split(' ')[0]}</span>
-              <span className="text-xs text-slate-700 dark:text-slate-100">▾</span>
-            </summary>
-            <div className="mt-3 text-xs text-slate-700 dark:text-slate-100 leading-relaxed whitespace-pre-line">
+          {/* Prominent Memory Panel (always visible before & after drafting) */}
+          <section className="glass glass-card p-4 space-y-2.5" aria-label="Recalled customer memory">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Recalled from {modeLabel}
+              </h2>
+              {memorySpaceId && (
+                <span className="glass rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-100">
+                  {memorySpaceId}
+                </span>
+              )}
+            </div>
+            <div className="rounded-xl bg-white/40 dark:bg-black/20 border border-slate-300/60 dark:border-white/15 p-3 text-xs text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">
               {memoryUsed || 'No memories recalled for this customer yet.'}
             </div>
-          </details>
+          </section>
         </div>
 
         {/* Right column: Draft order card */}
@@ -360,7 +453,9 @@ export function OrdersScreen({
           {isLoading ? (
             <div className="glass glass-card p-8 text-center space-y-2">
               <div className="w-6 h-6 border-2 border-emerald-700/40 dark:border-white/40 border-t-emerald-700 dark:border-t-white rounded-full animate-spin mx-auto" />
-              <p className="text-sm font-bold text-slate-900 dark:text-white">Reading message…</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                Recalling memory & reading message…
+              </p>
             </div>
           ) : (
             <section className="glass glass-card p-4 space-y-4">
@@ -466,7 +561,7 @@ export function OrdersScreen({
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-300/60 dark:border-white/20">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-300/60 dark:border-white/20">
                 <div className="glass glass-box p-3">
                   <p className="text-xs font-semibold text-slate-700 dark:text-slate-100">Total</p>
                   <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
@@ -475,19 +570,46 @@ export function OrdersScreen({
                 </div>
                 <div className="glass glass-box p-3">
                   <label
-                    htmlFor="del-date"
+                    htmlFor="paid-now-input"
                     className="block text-xs font-semibold text-slate-700 dark:text-slate-100"
                   >
-                    Delivery date
+                    Paid now (₹)
                   </label>
                   <input
-                    id="del-date"
-                    type="date"
-                    value={deliveryDate}
-                    onChange={(e) => setDeliveryDate(e.target.value)}
-                    className="bg-transparent text-sm font-bold text-slate-900 dark:text-white w-full mt-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded"
+                    id="paid-now-input"
+                    type="number"
+                    min={0}
+                    max={Math.max(0, orderTotal)}
+                    inputMode="numeric"
+                    value={paidNowInput}
+                    onChange={(e) => setPaidNowInput(e.target.value)}
+                    className="bg-transparent text-lg font-extrabold text-emerald-700 dark:text-emerald-200 w-full mt-0.5 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded"
                   />
                 </div>
+                <div className="glass glass-box p-3 col-span-2 sm:col-span-1">
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-100">
+                    Baki (credit)
+                  </p>
+                  <p className="text-xl font-extrabold text-rose-700 dark:text-rose-200 tabular-nums mt-0.5">
+                    ₹{creditAdded.toLocaleString('en-IN')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="glass glass-box px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <label
+                  htmlFor="del-date"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-100 shrink-0"
+                >
+                  Delivery date
+                </label>
+                <input
+                  id="del-date"
+                  type="date"
+                  value={deliveryDate}
+                  onChange={(e) => setDeliveryDate(e.target.value)}
+                  className="bg-transparent text-sm font-bold text-slate-900 dark:text-white text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded"
+                />
               </div>
 
               <div className="space-y-2 pt-1">

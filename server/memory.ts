@@ -114,6 +114,11 @@ function writeFallbackStore(store: FallbackStore): void {
   fs.writeFileSync(FALLBACK_FILE, JSON.stringify(store, null, 2), 'utf8');
 }
 
+/**
+ * Maps logical `shop_id:customer_id` isolation to a Geniffy-valid space name.
+ * Per Geniffy SDK docs, `space` accepts up to 128 chars of [a-zA-Z0-9._-@+]
+ * (colons are rejected), so we encode the boundary as `shop_<shop>_cust_<id>`.
+ */
 export function space_for(shopId: string, customerId: string): string {
   const s = sanitizeSegment(shopId);
   const c = sanitizeSegment(customerId);

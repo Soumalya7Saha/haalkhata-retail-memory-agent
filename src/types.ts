@@ -1,10 +1,13 @@
 export type AppTab = 'today' | 'orders' | 'customers' | 'memory';
 
+export type AIProviderMode = 'anthropic' | 'gemini' | 'rule-based';
+
 export interface OrderItem {
   name: string;
   unit: string;
   qty: number;
   unitPrice: number;
+  lineTotal?: number;
   addedFromMessage?: boolean;
 }
 
@@ -30,21 +33,26 @@ export interface CollectionItem {
 
 export interface CustomerSummary {
   id: string;
+  shopId: string;
   name: string;
+  nickname: string;
   initials: string;
   address: string;
   phone: string;
+  totalCredit: number;
+  totalPaid: number;
   due: number;
   overdueDays: number;
   promisedDate: string | null;
   lastOrderDate: string | null;
+  duesMemoryId: number | null;
   usualOrderChips: string[];
 }
 
 export interface TimelineEntry {
   id: string;
   dateLabel: string;
-  kind: 'Promise' | 'Payment' | 'Order';
+  kind: 'Promise' | 'Payment' | 'Correction' | 'Order';
   description: string;
   deltaAmount?: number;
   balanceAfter: number;
@@ -58,6 +66,8 @@ export interface CustomerLedgerResponse {
     items: OrderItem[];
     summary: string;
     total: number;
+    paidNow: number;
+    creditAmount: number;
     deliveryDate: string;
     createdAt: string;
   } | null;
@@ -82,6 +92,7 @@ export interface MemoryContextResponse {
 export interface DashboardResponse {
   shopId: string;
   shopName: string;
+  ownerWhatsapp: string;
   todayIso: string;
   dateLabel: string;
   deliveries: DeliveryOrder[];
@@ -91,6 +102,8 @@ export interface DashboardResponse {
   pendingDeliveriesCount: number;
   geniffyConfigured: boolean;
   geminiConfigured: boolean;
+  anthropicConfigured: boolean;
+  aiProvider: AIProviderMode;
 }
 
 export interface CatalogItem {

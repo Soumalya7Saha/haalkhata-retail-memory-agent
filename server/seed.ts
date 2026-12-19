@@ -3,6 +3,7 @@ import {
   computeCustomerDue,
   createOrder,
   ensureCustomer,
+  ensureShop,
   hasAnyCustomers,
   recordPayment,
   setCustomerDuesMemoryId,
@@ -25,7 +26,7 @@ let activeSeedPromise: Promise<{ seededCustomers: string[] }> | null = null;
 
 export async function seedDemoShop(
   shopId: string,
-  options: { reset?: boolean } = {}
+  options: { reset?: boolean; shopName?: string; ownerWhatsapp?: string } = {}
 ): Promise<{ seededCustomers: string[] }> {
   if (activeSeedPromise) {
     return activeSeedPromise;
@@ -38,8 +39,14 @@ export async function seedDemoShop(
 
 async function runSeedDemoShop(
   shopId: string,
-  options: { reset?: boolean } = {}
+  options: { reset?: boolean; shopName?: string; ownerWhatsapp?: string } = {}
 ): Promise<{ seededCustomers: string[] }> {
+  ensureShop({
+    id: shopId,
+    name: options.shopName || 'Sharma Store',
+    ownerWhatsapp: options.ownerWhatsapp || process.env.OWNER_WHATSAPP?.trim() || '+91 98300 00001',
+  });
+
   if (!options.reset && hasAnyCustomers(shopId)) {
     return { seededCustomers: [] };
   }
@@ -54,15 +61,50 @@ async function runSeedDemoShop(
   }
 
   const today = todayIsoDate();
+  const fiveDaysAgo = offsetIsoDate(-5);
   const fourDaysAgo = offsetIsoDate(-4);
+  const threeDaysAgo = offsetIsoDate(-3);
   const twoDaysAgo = offsetIsoDate(-2);
   const yesterday = offsetIsoDate(-1);
-  const threeDaysAgo = offsetIsoDate(-3);
 
-  // 1. Rina Das — ordered ₹900, paid half ₹450, ₹450 due (overdue 2 days)
+  // 1. Ramesh Das — regular customer with nickname "Ramesh-da" for "usual order for Ramesh" demo
+  const ramesh = ensureCustomer(shopId, {
+    id: 'ramesh_das',
+    name: 'Ramesh Das',
+    nickname: 'Ramesh-da',
+    address: '5/1 Bagbazar St, Kolkata',
+    phone: '+91 98302 66778',
+  });
+
+  createOrder(shopId, {
+    id: 'ord-seed-ramesh-1',
+    customerId: ramesh.id,
+    items: [
+      { name: 'Mustard oil', qty: 1, unit: 'L', unitPrice: 175 },
+      { name: 'Gobindobhog rice', qty: 2, unit: 'kg', unitPrice: 110 },
+      { name: 'Refined sugar', qty: 1, unit: 'kg', unitPrice: 48 },
+    ],
+    summary: '1 L Mustard oil, 2 kg Gobindobhog rice, 1 kg Refined sugar',
+    total: 443,
+    paidNow: 200,
+    deliveryDate: fiveDaysAgo,
+    delivered: true,
+    rawMessage: '1 litre tel, 2 kg chal, 1 kg chini — 200 taka dilam, baki thak',
+    createdAt: `${fiveDaysAgo}T10:15:00Z`,
+    promise: {
+      amount: 243,
+      dueDate: yesterday,
+      note: 'Promised remaining ₹243 next visit',
+    },
+  });
+
+  const rameshDue = computeCustomerDue(shopId, ramesh.id);
+
+  // 2. Rina Das — ordered ₹905, paid ₹455 via UPI, ₹450 due (overdue 2 days)
   const rina = ensureCustomer(shopId, {
     id: 'rina_das',
     name: 'Rina Das',
+    nickname: 'Rina-di',
     address: '14B Raja Nabakrishna St, Shyambazar',
     phone: '+91 98300 11223',
   });
@@ -77,6 +119,7 @@ async function runSeedDemoShop(
     ],
     summary: '5 kg Gobindobhog rice, 1 L Mustard oil, 1.5 kg Masoor dal',
     total: 905,
+    paidNow: 0,
     deliveryDate: fourDaysAgo,
     delivered: true,
     rawMessage: '5 kg gobindobhog rice, 1 L mustard oil, 1.5 kg masoor dal',
@@ -91,17 +134,20 @@ async function runSeedDemoShop(
   recordPayment(shopId, {
     id: 'pay-seed-rina-1',
     customerId: rina.id,
+    orderId: 'ord-seed-rina-1',
     amount: 455,
+    kind: 'payment',
     note: 'Paid via UPI at delivery',
     createdAt: `${fourDaysAgo}T11:15:00Z`,
   });
 
   const rinaDue = computeCustomerDue(shopId, rina.id);
 
-  // 2. Suman Roy — today's delivery, settled via GPay
+  // 3. Suman Roy — today's delivery, settled via GPay
   const suman = ensureCustomer(shopId, {
     id: 'suman_roy',
     name: 'Suman Roy',
+    nickname: 'Suman-da',
     address: '8/2 Hatibagan Lane, Kolkata',
     phone: '+91 98311 44556',
   });
@@ -116,6 +162,7 @@ async function runSeedDemoShop(
     ],
     summary: '5 kg Aashirvaad atta, 1 kg Tata salt, 0.5 kg Darjeeling tea',
     total: 513,
+    paidNow: 0,
     deliveryDate: today,
     delivered: false,
     rawMessage: '5 kg atta, 1 kg tata salt, 500 g darjeeling tea',
@@ -125,17 +172,20 @@ async function runSeedDemoShop(
   recordPayment(shopId, {
     id: 'pay-seed-suman-1',
     customerId: suman.id,
+    orderId: 'ord-seed-suman-1',
     amount: 513,
+    kind: 'payment',
     note: 'Paid full via GPay',
     createdAt: `${today}T08:55:00Z`,
   });
 
   const sumanDue = computeCustomerDue(shopId, suman.id);
 
-  // 3. Mala Ghosh — home kitchen with ₹1,900 due (overdue 1 day) & today's delivery
+  // 4. Mala Ghosh — home kitchen with ₹1,900 due (overdue 1 day) & today's delivery
   const mala = ensureCustomer(shopId, {
     id: 'mala_ghosh',
     name: 'Mala Ghosh',
+    nickname: 'Mala-di',
     address: '22 Sovabazar St · Home Kitchen',
     phone: '+91 98304 77889',
   });
@@ -149,6 +199,7 @@ async function runSeedDemoShop(
     ],
     summary: '10 kg Gobindobhog rice, 2 L Mustard oil',
     total: 1450,
+    paidNow: 0,
     deliveryDate: threeDaysAgo,
     delivered: true,
     rawMessage: '10 kg rice, 2 L mustard oil for tiffin batch',
@@ -163,7 +214,9 @@ async function runSeedDemoShop(
   recordPayment(shopId, {
     id: 'pay-seed-mala-1',
     customerId: mala.id,
+    orderId: 'ord-seed-mala-1',
     amount: 445,
+    kind: 'payment',
     note: 'Cash advance at counter',
     createdAt: `${threeDaysAgo}T10:30:00Z`,
   });
@@ -178,6 +231,7 @@ async function runSeedDemoShop(
     ],
     summary: '10 kg Jyoti potatoes, 5 kg Red onions, 2 L Mustard oil',
     total: 895,
+    paidNow: 0,
     deliveryDate: today,
     delivered: false,
     rawMessage: '10 kg potatoes, 5 kg onions, 2 L mustard oil',
@@ -188,6 +242,34 @@ async function runSeedDemoShop(
 
   // Sync isolated memories per customer through server/memory.ts
   const syncMemories = async () => {
+    // Ramesh Das
+    await remember(
+      shopId,
+      ramesh.id,
+      `[${fiveDaysAgo}] Customer message (Ramesh-da): "1 litre tel, 2 kg chal, 1 kg chini — 200 taka dilam, baki thak"`,
+      { title: 'WhatsApp message', saidAt: fiveDaysAgo }
+    );
+    await remember(
+      shopId,
+      ramesh.id,
+      `[${fiveDaysAgo}] Usual order confirmed: 1 L Mustard oil, 2 kg Gobindobhog rice, 1 kg Refined sugar. Total ₹443. Paid ₹200 at counter, ₹243 kept on baki.`,
+      { title: 'Confirmed order', saidAt: fiveDaysAgo }
+    );
+    await remember(
+      shopId,
+      ramesh.id,
+      'Known as Ramesh-da from Bagbazar St. Often asks for his usual order in Banglish and settles remaining baki on Sunday evening.',
+      { title: 'Customer profile' }
+    );
+    const rameshDueRes = await correct(
+      shopId,
+      ramesh.id,
+      null,
+      `Current dues for Ramesh Das: ₹${rameshDue} pending.`
+    );
+    const rameshMemId = rameshDueRes.memoryId ?? (await findDuesMemoryId(shopId, ramesh.id));
+    if (rameshMemId) setCustomerDuesMemoryId(shopId, ramesh.id, rameshMemId);
+
     // Rina Das
     await remember(
       shopId,
@@ -277,5 +359,5 @@ async function runSeedDemoShop(
     console.warn('[Seed] Memory sync warning:', err instanceof Error ? err.message : err);
   });
 
-  return { seededCustomers: [rina.id, suman.id, mala.id] };
+  return { seededCustomers: [ramesh.id, rina.id, suman.id, mala.id] };
 }

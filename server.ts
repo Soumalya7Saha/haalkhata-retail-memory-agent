@@ -5,19 +5,30 @@ import { fileURLToPath } from 'url';
 import {
   draftOrderFromMessage,
   draftReminderMessage,
+  getActiveAIProvider,
+  isAnthropicConfigured,
   isGeminiConfigured,
 } from './server/ai.ts';
+import {
+  buildLedgerCsv,
+  buildLedgerPdf,
+  safeFilenamePart,
+} from './server/export.ts';
 import {
   computeCustomerDue,
   createOrder,
   deleteCustomer,
   ensureCustomer,
+  ensureShop,
+  findCustomerByQuery,
   formatShortDate,
   getCollections,
   getCustomerLedger,
   getDailyDeliveries,
   getLastOrder,
   getOpenPromises,
+  getShopById,
+  getShopByOwnerWhatsapp,
   listCustomers,
   recordPayment,
   setCustomerDuesMemoryId,
@@ -41,8 +52,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
-const SHOP_ID = process.env.SHOP_ID?.trim() || 'sharma_store';
+const SHOP_ID = process.env.SHOP_ID?.trim() || 'shop_8f3a2c';
 const SHOP_DISPLAY_NAME = 'Sharma Store';
+const OWNER_WHATSAPP = process.env.OWNER_WHATSAPP?.trim() || '+91 98300 00001';
 
 function validateNonEmptyString(val: unknown): string | null {
   if (typeof val !== 'string') return null;
@@ -75,9 +87,18 @@ async function updateCurrentDuesMemory(
 }
 
 async function startServer() {
-  // Ensure initial test data is present on fresh start
+  // Ensure shop record and initial test data are present on fresh start
   try {
-    await seedDemoShop(SHOP_ID, { reset: false });
+    ensureShop({
+      id: SHOP_ID,
+      name: SHOP_DISPLAY_NAME,
+      ownerWhatsapp: OWNER_WHATSAPP,
+    });
+    await seedDemoShop(SHOP_ID, {
+      reset: false,
+      shopName: SHOP_DISPLAY_NAME,
+      ownerWhatsapp: OWNER_WHATSAPP,
+    });
   } catch (err) {
     console.error('[Startup] Initial seed warning:', err instanceof Error ? err.message : err);
   }
@@ -86,14 +107,39 @@ async function startServer() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
+    const shop = getShopById(SHOP_ID);
     res.json({
       ok: true,
       shopId: SHOP_ID,
-      shopName: SHOP_DISPLAY_NAME,
+      shopName: shop?.name ?? SHOP_DISPLAY_NAME,
       geniffyConfigured: isGeniffyConfigured(),
       geminiConfigured: isGeminiConfigured(),
+      anthropicConfigured: isAnthropicConfigured(),
+      aiProvider: getActiveAIProvider(),
       storage: 'sqlite',
     });
+  });
+
+  app.get('/api/shop', (req, res) => {
+    const ownerWhatsapp = validateNonEmptyString(req.query?.ownerWhatsapp);
+    if (ownerWhatsapp) {
+      const found = getShopByOwnerWhatsapp(ownerWhatsapp);
+      if (!found) {
+        res.status(404).json({ error: 'Shop not found for that WhatsApp number.' });
+        return;
+      }
+      res.json({ shop: found });
+      return;
+    }
+
+    const shop =
+      getShopById(SHOP_ID) ??
+      ensureShop({
+        id: SHOP_ID,
+        name: SHOP_DISPLAY_NAME,
+        ownerWhatsapp: OWNER_WHATSAPP,
+      });
+    res.json({ shop });
   });
 
   app.get('/api/dashboard', (_req, res) => {
@@ -103,10 +149,12 @@ async function startServer() {
     const customers = listCustomers(SHOP_ID);
     const totalToCollect = collections.reduce((s, c) => s + c.due, 0);
     const pendingDeliveriesCount = deliveries.filter((d) => !d.delivered).length;
+    const shop = getShopById(SHOP_ID);
 
     res.json({
       shopId: SHOP_ID,
-      shopName: SHOP_DISPLAY_NAME,
+      shopName: shop?.name ?? SHOP_DISPLAY_NAME,
+      ownerWhatsapp: shop?.ownerWhatsapp ?? OWNER_WHATSAPP,
       todayIso: today,
       dateLabel: formatShortDate(today),
       deliveries,
@@ -116,6 +164,8 @@ async function startServer() {
       pendingDeliveriesCount,
       geniffyConfigured: isGeniffyConfigured(),
       geminiConfigured: isGeminiConfigured(),
+      anthropicConfigured: isAnthropicConfigured(),
+      aiProvider: getActiveAIProvider(),
     });
   });
 
@@ -137,6 +187,67 @@ async function startServer() {
     res.json(ledger);
   });
 
+  app.get('/api/customers/:id/export/csv', (req, res) => {
+    const customerId = validateNonEmptyString(req.params.id);
+    if (!customerId) {
+      res.status(400).json({ error: 'Invalid customer id.' });
+      return;
+    }
+    const ledger = getCustomerLedger(SHOP_ID, customerId);
+    if (!ledger) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
+    const shop =
+      getShopById(SHOP_ID) ??
+      ensureShop({
+        id: SHOP_ID,
+        name: SHOP_DISPLAY_NAME,
+        ownerWhatsapp: OWNER_WHATSAPP,
+      });
+    const today = todayIsoDate();
+    const csv = buildLedgerCsv({ shop, ledger, generatedDateIso: today });
+    const filename = `khata-${safeFilenamePart(ledger.customer.id)}-${today}.csv`;
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(csv);
+  });
+
+  app.get('/api/customers/:id/export/pdf', async (req, res) => {
+    const customerId = validateNonEmptyString(req.params.id);
+    if (!customerId) {
+      res.status(400).json({ error: 'Invalid customer id.' });
+      return;
+    }
+    const ledger = getCustomerLedger(SHOP_ID, customerId);
+    if (!ledger) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
+    const shop =
+      getShopById(SHOP_ID) ??
+      ensureShop({
+        id: SHOP_ID,
+        name: SHOP_DISPLAY_NAME,
+        ownerWhatsapp: OWNER_WHATSAPP,
+      });
+    const today = todayIsoDate();
+
+    try {
+      const pdf = await buildLedgerPdf({ shop, ledger, generatedDateIso: today });
+      const filename = `khata-${safeFilenamePart(ledger.customer.id)}-${today}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(pdf);
+    } catch (err: unknown) {
+      res.status(500).json({
+        error: 'Unable to generate PDF statement.',
+        detail: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
   app.post('/api/orders/draft', async (req, res) => {
     const message = validateNonEmptyString(req.body?.message);
     if (!message) {
@@ -146,15 +257,26 @@ async function startServer() {
 
     const rawCustomerId = validateNonEmptyString(req.body?.customerId);
     const rawCustomerName = validateNonEmptyString(req.body?.customerName);
-    if (!rawCustomerId && !rawCustomerName) {
-      res.status(400).json({ error: 'Select a customer or enter a customer name.' });
-      return;
+
+    // Resolve customer if named directly in the message (e.g. "usual order for Ramesh" or "Ramesh ke 1 litre tel dio")
+    const matchedFromMessage = findCustomerByQuery(SHOP_ID, message);
+    let customer = matchedFromMessage;
+
+    if (!customer && rawCustomerId) {
+      customer = ensureCustomer(SHOP_ID, {
+        id: rawCustomerId,
+        name: rawCustomerName || rawCustomerId,
+      });
+    } else if (!customer && rawCustomerName) {
+      customer = ensureCustomer(SHOP_ID, {
+        name: rawCustomerName,
+      });
     }
 
-    const customer = ensureCustomer(SHOP_ID, {
-      id: rawCustomerId ?? undefined,
-      name: rawCustomerName || rawCustomerId || 'Customer',
-    });
+    if (!customer) {
+      res.status(400).json({ error: 'Select a customer, name one in the message, or enter a customer name.' });
+      return;
+    }
 
     try {
       // MEMORY RULE 1: Always call recall() BEFORE the AI responds
@@ -166,14 +288,14 @@ async function startServer() {
       const openPromises = getOpenPromises(SHOP_ID, customer.id);
 
       const ledgerLines: string[] = [
-        `Customer: ${customer.name} (${customer.address})`,
+        `Customer: ${customer.name}${customer.nickname ? ` (${customer.nickname})` : ''} — ${customer.address}`,
         `Current unpaid due: ₹${due}`,
       ];
       if (lastOrder) {
         ledgerLines.push(
           `Last confirmed order (${lastOrder.createdAt.slice(0, 10)}): ${lastOrder.items
             .map((i) => `${i.qty} ${i.unit} ${i.name} @ ₹${i.unitPrice}/${i.unit}`)
-            .join(', ')} (Total ₹${lastOrder.total})`
+            .join(', ')} (Total ₹${lastOrder.total}, Paid now ₹${lastOrder.paidNow}, Credit ₹${lastOrder.creditAmount})`
         );
       } else {
         ledgerLines.push('Last confirmed order: None yet');
@@ -192,26 +314,29 @@ async function startServer() {
         memoryBriefing: recalled.briefing,
         ledgerContext: ledgerLines.join('\n'),
         todayIso: todayIsoDate(),
+        lastOrderItems: lastOrder?.items ?? [],
+        lastOrderDate: lastOrder ? formatShortDate(lastOrder.createdAt) : null,
       });
 
       res.json({
         customerId: customer.id,
         customerName: customer.name,
+        customerMatchedFromMessage: Boolean(
+          matchedFromMessage && matchedFromMessage.id !== rawCustomerId
+        ),
         existingDue: due,
         lastOrderDate: lastOrder ? formatShortDate(lastOrder.createdAt) : null,
         spaceId: recalled.spaceId,
         memoryMode: recalled.mode,
         memoryUsed: recalled.briefing,
+        parserMode: draft.parserMode,
         draft,
       });
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Couldn't read that message. Try again.";
-      const status = msg.includes('GEMINI_API_KEY') ? 503 : 500;
-      res.status(status).json({
-        error: msg.includes('GEMINI_API_KEY')
-          ? 'Gemini API key is not configured on the server. Set GEMINI_API_KEY to draft orders from messages, or add items manually below.'
-          : "Couldn't read that message. Try again.",
+      res.status(502).json({
+        error: "Couldn't read that message. Try again.",
         detail: msg,
       });
     }
@@ -258,6 +383,19 @@ async function startServer() {
       (sum, item) => sum + Math.round(item.qty * item.unitPrice),
       0
     );
+
+    const rawPaidNow = req.body?.paidNow;
+    const paidNowNum =
+      rawPaidNow === undefined || rawPaidNow === null || rawPaidNow === ''
+        ? 0
+        : Number(rawPaidNow);
+    if (!Number.isFinite(paidNowNum) || paidNowNum < 0) {
+      res.status(400).json({ error: 'Paid now amount must be zero or greater.' });
+      return;
+    }
+    const paidNow = Math.min(computedTotal, Math.round(paidNowNum));
+    const creditAmount = Math.max(0, computedTotal - paidNow);
+
     const summary = validItems.map((i) => `${i.qty} ${i.unit} ${i.name}`).join(', ');
 
     const promiseInput =
@@ -276,6 +414,7 @@ async function startServer() {
       items: validItems,
       summary,
       total: computedTotal,
+      paidNow,
       deliveryDate,
       delivered: false,
       rawMessage,
@@ -297,7 +436,7 @@ async function startServer() {
       await memoryRemember(
         SHOP_ID,
         customer.id,
-        `[${today}] Order confirmed: ${summary}. Total ₹${computedTotal}. Delivery scheduled for ${deliveryDate}.`,
+        `[${today}] Order confirmed: ${summary}. Total ₹${computedTotal}. Paid now ₹${paidNow}, kept on credit ₹${creditAmount}. Delivery scheduled for ${deliveryDate}.`,
         { title: 'Confirmed order', saidAt: today }
       );
       if (promiseInput) {
@@ -322,6 +461,8 @@ async function startServer() {
 
   app.post('/api/payments', async (req, res) => {
     const customerId = validateNonEmptyString(req.body?.customerId);
+    const kind: 'payment' | 'correction' =
+      req.body?.kind === 'correction' ? 'correction' : 'payment';
     const amount = Number(req.body?.amount);
     const note = typeof req.body?.note === 'string' ? req.body.note.trim() : '';
 
@@ -329,8 +470,16 @@ async function startServer() {
       res.status(400).json({ error: 'Customer id is required.' });
       return;
     }
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!Number.isFinite(amount)) {
+      res.status(400).json({ error: 'Amount must be a valid number.' });
+      return;
+    }
+    if (kind === 'payment' && amount <= 0) {
       res.status(400).json({ error: 'Payment amount must be greater than zero.' });
+      return;
+    }
+    if (kind === 'correction' && Math.round(amount) === 0) {
+      res.status(400).json({ error: 'Correction amount must be non-zero.' });
       return;
     }
 
@@ -340,26 +489,32 @@ async function startServer() {
       return;
     }
 
+    const defaultNote =
+      kind === 'correction' ? 'Manual ledger balance correction' : 'Paid via UPI / GPay';
     const { payment, newDue, promisesClosed } = recordPayment(SHOP_ID, {
       customerId,
       amount,
-      note: note || 'Paid via UPI / GPay',
+      kind,
+      note: note || defaultNote,
     });
 
     const today = todayIsoDate();
 
-    // MEMORY RULE 2 & 3: Record payment outcome & correct() current dues
+    // MEMORY RULE 2 & 3: Record outcome & correct() current dues
     try {
-      await memoryRemember(
-        SHOP_ID,
-        customerId,
-        `[${today}] Payment received: ₹${payment.amount} (${payment.note}).${promisesClosed > 0 ? ' Open promise settled.' : ''}`,
-        { title: 'Payment received', saidAt: today }
-      );
+      const memText =
+        kind === 'correction'
+          ? `[${today}] Ledger correction: ${payment.amount > 0 ? `reduced due by ₹${payment.amount}` : `increased due by ₹${Math.abs(payment.amount)}`} (${payment.note}). Updated due: ₹${newDue}.`
+          : `[${today}] Payment received: ₹${payment.amount} (${payment.note}).${promisesClosed > 0 ? ' Open promise settled.' : ''}`;
+
+      await memoryRemember(SHOP_ID, customerId, memText, {
+        title: kind === 'correction' ? 'Ledger correction' : 'Payment received',
+        saidAt: today,
+      });
       await updateCurrentDuesMemory(SHOP_ID, customerId, ledger.customer.name, newDue);
     } catch (err) {
       console.warn(
-        '[Memory] Payment saved to ledger, memory sync warning:',
+        '[Memory] Payment/correction saved to ledger, memory sync warning:',
         err instanceof Error ? err.message : err
       );
     }
@@ -404,7 +559,7 @@ async function startServer() {
     }
 
     const result = await draftReminderMessage({
-      storeName: SHOP_DISPLAY_NAME,
+      storeName: getShopById(SHOP_ID)?.name ?? SHOP_DISPLAY_NAME,
       customerName: ledger.customer.name,
       dueAmount: ledger.customer.due,
       memoryBriefing: briefing,
@@ -484,7 +639,11 @@ async function startServer() {
 
   app.post('/api/demo/seed', async (_req, res) => {
     try {
-      const result = await seedDemoShop(SHOP_ID, { reset: true });
+      const result = await seedDemoShop(SHOP_ID, {
+        reset: true,
+        shopName: SHOP_DISPLAY_NAME,
+        ownerWhatsapp: OWNER_WHATSAPP,
+      });
       res.json({ ok: true, ...result });
     } catch (err: unknown) {
       res.status(500).json({

@@ -11,6 +11,7 @@ interface CustomersScreenProps {
   onOpenRecordPayment: (customer: CustomerSummary) => void;
   onOpenRemind: (target: { customerId: string; customerName: string; due: number }, lang: 'en' | 'bn') => void;
   onOrderForCustomer: (customerId: string) => void;
+  onOpenMemory: (customerId: string) => void;
 }
 
 export function CustomersScreen({
@@ -23,17 +24,55 @@ export function CustomersScreen({
   onOpenRecordPayment,
   onOpenRemind,
   onOrderForCustomer,
+  onOpenMemory,
 }: CustomersScreenProps) {
   const [ledger, setLedger] = useState<CustomerLedgerResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const selected = customers.find((c) => c.id === activeCustomerId) ?? customers[0] ?? null;
+
+  const handleExport = async (format: 'csv' | 'pdf') => {
+    if (!selected || exporting) return;
+    setExporting(format);
+    setExportError(null);
+    try {
+      const res = await fetch(
+        `/api/customers/${encodeURIComponent(selected.id)}/export/${format}`
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Unable to export ${format.toUpperCase()} statement.`);
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="([^"]+)"/);
+      const filename = match?.[1] || `khata-${selected.id}-statement.${format}`;
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err: unknown) {
+      setExportError(
+        err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`
+      );
+    } finally {
+      setExporting(null);
+    }
+  };
 
   useEffect(() => {
     if (!selected) {
       setLedger(null);
       return;
     }
+    setExportError(null);
     setLoading(true);
     void fetch(`/api/customers/${encodeURIComponent(selected.id)}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -100,6 +139,11 @@ export function CustomersScreen({
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {displayCustomer.name}
+              {displayCustomer.nickname ? (
+                <span className="text-sm font-semibold text-slate-600 dark:text-slate-200 ml-2">
+                  ({displayCustomer.nickname})
+                </span>
+              ) : null}
             </h1>
             <p className="text-xs font-medium text-slate-700 dark:text-slate-100">
               {displayCustomer.address}
@@ -117,13 +161,16 @@ export function CustomersScreen({
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5 space-y-5">
+        <div className="lg:col-span-5 space-y-4">
           {displayCustomer.due > 0 ? (
             <section className="glass-coral glass-card p-5 space-y-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-white">Due now</p>
                 <p className="text-4xl font-extrabold text-white mt-1 tabular-nums">
-                  Due now ₹{displayCustomer.due.toLocaleString('en-IN')}
+                  ₹{displayCustomer.due.toLocaleString('en-IN')}
+                </p>
+                <p className="text-xs font-semibold text-white/90 mt-1 tabular-nums">
+                  Total credit ₹{(displayCustomer.totalCredit ?? 0).toLocaleString('en-IN')} · Paid ₹{(displayCustomer.totalPaid ?? 0).toLocaleString('en-IN')}
                 </p>
               </div>
               <div className="flex items-center gap-2.5">
@@ -132,7 +179,7 @@ export function CustomersScreen({
                   onClick={() => onOpenRecordPayment(displayCustomer)}
                   className="glass-green flex-1 min-h-[44px] py-2.5 rounded-full text-center text-sm font-bold active:scale-95 transition"
                 >
-                  Record payment
+                  Pay / correct
                 </button>
                 <button
                   type="button"
@@ -161,16 +208,36 @@ export function CustomersScreen({
                 <p className="text-4xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
                   ₹0 due
                 </p>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-100 mt-1 tabular-nums">
+                  Total credit ₹{(displayCustomer.totalCredit ?? 0).toLocaleString('en-IN')} · Paid ₹{(displayCustomer.totalPaid ?? 0).toLocaleString('en-IN')}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onOrderForCustomer(displayCustomer.id)}
-                className="glass-green w-full min-h-[44px] py-2.5 rounded-full text-center text-sm font-bold active:scale-95 transition"
-              >
-                New order for {displayCustomer.name.split(' ')[0]}
-              </button>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onOrderForCustomer(displayCustomer.id)}
+                  className="glass-green flex-1 min-h-[44px] py-2.5 rounded-full text-center text-sm font-bold active:scale-95 transition"
+                >
+                  New order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenRecordPayment(displayCustomer)}
+                  className="glass min-h-[44px] px-4 py-2.5 rounded-full text-sm font-bold text-slate-900 dark:text-white active:scale-95 transition"
+                >
+                  Adjust
+                </button>
+              </div>
             </section>
           )}
+
+          <button
+            type="button"
+            onClick={() => onOpenMemory(displayCustomer.id)}
+            className="glass w-full min-h-[44px] rounded-full px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-white active:scale-[0.98] transition"
+          >
+            What does Geniffy remember?
+          </button>
 
           <section className="space-y-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white px-1">Usual order</h2>
@@ -194,7 +261,35 @@ export function CustomersScreen({
         </div>
 
         <section className="lg:col-span-7 space-y-3">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white px-1">Timeline</h2>
+          <div className="flex items-center justify-between gap-2 flex-wrap px-1">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Timeline</h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleExport('csv')}
+                disabled={exporting !== null || loading}
+                aria-label="Export ledger as CSV"
+                className="glass min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white active:scale-95 transition disabled:opacity-50 whitespace-nowrap"
+              >
+                {exporting === 'csv' ? 'Exporting…' : 'Export CSV'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExport('pdf')}
+                disabled={exporting !== null || loading}
+                aria-label="Export ledger as PDF"
+                className="glass min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white active:scale-95 transition disabled:opacity-50 whitespace-nowrap"
+              >
+                {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
+              </button>
+            </div>
+          </div>
+
+          {exportError && (
+            <div className="glass-coral glass-box px-3.5 py-2 text-xs font-semibold text-white">
+              {exportError}
+            </div>
+          )}
 
           {loading ? (
             <div className="glass glass-card p-6 text-center space-y-2">
@@ -217,7 +312,16 @@ export function CustomersScreen({
               >
                 <div>
                   <p className="text-xs font-semibold text-slate-700 dark:text-slate-100">
-                    {entry.dateLabel} · {entry.kind}
+                    {entry.dateLabel} ·{' '}
+                    <span
+                      className={
+                        entry.kind === 'Correction'
+                          ? 'text-amber-700 dark:text-amber-200 font-bold'
+                          : ''
+                      }
+                    >
+                      {entry.kind}
+                    </span>
                   </p>
                   <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
                     {entry.description}

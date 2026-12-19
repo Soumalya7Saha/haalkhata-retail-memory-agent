@@ -4,7 +4,12 @@ import { CustomerSummary } from '../types';
 interface RecordPaymentSheetProps {
   customer: CustomerSummary | null;
   onClose: () => void;
-  onSavePayment: (customerId: string, amountPaid: number, note: string) => Promise<void>;
+  onSavePayment: (
+    customerId: string,
+    amount: number,
+    note: string,
+    kind: 'payment' | 'correction'
+  ) => Promise<void>;
 }
 
 export function RecordPaymentSheet({
@@ -12,6 +17,7 @@ export function RecordPaymentSheet({
   onClose,
   onSavePayment,
 }: RecordPaymentSheetProps) {
+  const [kind, setKind] = useState<'payment' | 'correction'>('payment');
   const [amountInput, setAmountInput] = useState('0');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -20,7 +26,8 @@ export function RecordPaymentSheet({
 
   useEffect(() => {
     if (customer) {
-      setAmountInput(String(customer.due));
+      setKind('payment');
+      setAmountInput(String(customer.due > 0 ? customer.due : 100));
       setNote('');
       setErrorMsg(null);
       setSavedNotice(null);
@@ -29,22 +36,30 @@ export function RecordPaymentSheet({
 
   if (!customer) return null;
 
-  const parsedAmount = Math.max(0, Number.parseInt(amountInput || '0', 10) || 0);
+  const rawParsed = Number.parseInt(amountInput || '0', 10);
+  const parsedAmount = Number.isFinite(rawParsed) ? rawParsed : 0;
+  const isValidAmount = kind === 'payment' ? parsedAmount > 0 : parsedAmount !== 0;
   const remainingDue = Math.max(0, customer.due - parsedAmount);
   const halfDue = Math.round(customer.due / 2);
 
   const handleSave = async () => {
-    if (parsedAmount <= 0 || saving) return;
+    if (!isValidAmount || saving) return;
     setSaving(true);
     setErrorMsg(null);
     try {
-      await onSavePayment(customer.id, parsedAmount, note.trim() || 'Paid via UPI / GPay');
-      setSavedNotice(`Payment saved · Due ₹${remainingDue.toLocaleString('en-IN')}`);
+      const defaultNote =
+        kind === 'correction' ? 'Manual ledger balance correction' : 'Paid via UPI / GPay';
+      await onSavePayment(customer.id, parsedAmount, note.trim() || defaultNote, kind);
+      setSavedNotice(
+        kind === 'correction'
+          ? `Correction saved · Due ₹${remainingDue.toLocaleString('en-IN')}`
+          : `Payment saved · Due ₹${remainingDue.toLocaleString('en-IN')}`
+      );
       setTimeout(() => {
         onClose();
       }, 550);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not save payment.');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not save entry.');
     } finally {
       setSaving(false);
     }
@@ -59,7 +74,7 @@ export function RecordPaymentSheet({
       onClick={onClose}
     >
       <section
-        className="w-full max-w-[430px] glass glass-sheet p-6 pb-8 space-y-5 mt-auto"
+        className="w-full max-w-[430px] glass glass-sheet p-6 pb-8 space-y-4 mt-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-11 h-1.5 rounded-full bg-slate-400/60 dark:bg-white/40 mx-auto" />
@@ -70,7 +85,7 @@ export function RecordPaymentSheet({
               id="record-payment-title"
               className="text-xl font-extrabold text-slate-900 dark:text-white"
             >
-              Record payment
+              {kind === 'payment' ? 'Record payment' : 'Balance correction'}
             </h2>
             <p className="text-xs font-medium text-slate-700 dark:text-slate-100 tabular-nums">
               {customer.name} · Current due ₹{customer.due.toLocaleString('en-IN')}
@@ -85,47 +100,103 @@ export function RecordPaymentSheet({
           </button>
         </div>
 
+        {/* Mode toggle: Payment vs Correction */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setKind('payment');
+              setAmountInput(String(customer.due > 0 ? customer.due : 100));
+            }}
+            className={`min-h-[40px] rounded-full text-xs font-bold transition ${
+              kind === 'payment'
+                ? 'glass-nav-active text-emerald-950 dark:text-white'
+                : 'glass text-slate-700 dark:text-slate-100'
+            }`}
+          >
+            Payment received
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setKind('correction');
+              setAmountInput('-50');
+            }}
+            className={`min-h-[40px] rounded-full text-xs font-bold transition ${
+              kind === 'correction'
+                ? 'glass-nav-active text-emerald-950 dark:text-white'
+                : 'glass text-slate-700 dark:text-slate-100'
+            }`}
+          >
+            Balance correction
+          </button>
+        </div>
+
         <div className="glass glass-box p-4 text-center space-y-1">
           <label
             htmlFor="pay-amount"
             className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-100"
           >
-            Amount received (₹)
+            {kind === 'payment'
+              ? 'Amount received (₹)'
+              : 'Adjustment ₹ (+ reduces due, − adds due)'}
           </label>
           <input
             id="pay-amount"
             type="number"
-            min={1}
-            inputMode="numeric"
+            inputMode={kind === 'payment' ? 'numeric' : 'text'}
             value={amountInput}
             onChange={(e) => setAmountInput(e.target.value)}
             className="w-full bg-transparent text-center text-4xl font-extrabold text-slate-900 dark:text-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-xl"
           />
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setAmountInput(String(customer.due))}
-            className="glass flex-1 min-h-[44px] py-2 rounded-full text-sm font-bold text-slate-900 dark:text-white tabular-nums active:scale-95 transition whitespace-nowrap"
-          >
-            Full due (₹{customer.due.toLocaleString('en-IN')})
-          </button>
-          <button
-            type="button"
-            onClick={() => setAmountInput(String(halfDue))}
-            className="glass flex-1 min-h-[44px] py-2 rounded-full text-sm font-bold text-slate-900 dark:text-white tabular-nums active:scale-95 transition whitespace-nowrap"
-          >
-            Half (₹{halfDue.toLocaleString('en-IN')})
-          </button>
-        </div>
+        {kind === 'payment' && customer.due > 0 ? (
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setAmountInput(String(customer.due))}
+              className="glass flex-1 min-h-[44px] py-2 rounded-full text-sm font-bold text-slate-900 dark:text-white tabular-nums active:scale-95 transition whitespace-nowrap"
+            >
+              Full due (₹{customer.due.toLocaleString('en-IN')})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAmountInput(String(halfDue))}
+              className="glass flex-1 min-h-[44px] py-2 rounded-full text-sm font-bold text-slate-900 dark:text-white tabular-nums active:scale-95 transition whitespace-nowrap"
+            >
+              Half (₹{halfDue.toLocaleString('en-IN')})
+            </button>
+          </div>
+        ) : kind === 'correction' ? (
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setAmountInput('50')}
+              className="glass flex-1 min-h-[40px] py-2 rounded-full text-xs font-bold text-emerald-800 dark:text-emerald-200 active:scale-95 transition"
+            >
+              Reduce due by ₹50
+            </button>
+            <button
+              type="button"
+              onClick={() => setAmountInput('-50')}
+              className="glass flex-1 min-h-[40px] py-2 rounded-full text-xs font-bold text-rose-800 dark:text-rose-200 active:scale-95 transition"
+            >
+              Add ₹50 due
+            </button>
+          </div>
+        ) : null}
 
         <input
           type="text"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Optional note (e.g. GPay)"
-          aria-label="Optional payment note"
+          placeholder={
+            kind === 'correction'
+              ? 'Reason (e.g. Missed oil bottle from bill)'
+              : 'Optional note (e.g. GPay)'
+          }
+          aria-label="Entry note"
           className="w-full glass rounded-full px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         />
 
@@ -147,10 +218,16 @@ export function RecordPaymentSheet({
         <button
           type="button"
           onClick={handleSave}
-          disabled={parsedAmount <= 0 || saving}
+          disabled={!isValidAmount || saving}
           className="glass-green w-full min-h-[48px] py-3.5 rounded-full text-base font-bold active:scale-[0.98] transition disabled:opacity-50"
         >
-          {saving ? 'Saving payment…' : savedNotice ? `✓ ${savedNotice}` : 'Save payment'}
+          {saving
+            ? 'Saving…'
+            : savedNotice
+              ? `✓ ${savedNotice}`
+              : kind === 'correction'
+                ? 'Save correction'
+                : 'Save payment'}
         </button>
 
         <footer className="text-center pt-1">
