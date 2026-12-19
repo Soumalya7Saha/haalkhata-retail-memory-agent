@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="https://www.buildathon.studio1hq.com/brand-kit/readme-banner.jpg" alt="Buildathon 2026 by Studio1" width="100%" />
+</p>
 <div align="center">
 
 # 📒 Digital Khata · হালখাতা
